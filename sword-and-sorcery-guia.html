@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sword &amp; Sorcery · Mapa de juego interactivo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Spectral:ital,wght@0,300;0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#15100b; --ink-2:#0c0805; --panel:#20190f; --panel-2:#2a2013;
+    --line:#4b3c26; --line-soft:#33291a;
+    --parch:#ece0c6; --parch-dim:#bcac86; --muted:#8b7c5c;
+    --gold:#c9a24b; --gold-bright:#e8c877;
+    --arcane:#7f6fb0; --arcane-soft:#463c66; --arcane-lite:#cdbff0;
+    --green:#6a9450; --blue:#5182b4; --red:#c04434; --purple:#9566b0;
+    --blood:#b8402f;
+    --shadow:0 16px 44px -18px rgba(0,0,0,.85);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+  body{
+    margin:0;color:var(--parch);font-family:"Spectral",Georgia,serif;font-size:16px;line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+    background:
+      radial-gradient(1100px 640px at 82% -6%, #2b2013 0%, transparent 56%),
+      radial-gradient(820px 560px at -6% 10%, #241a10 0%, transparent 52%),
+      linear-gradient(180deg,#15100b,#0e0a07);
+    background-attachment:fixed;
+  }
+  a{color:var(--gold-bright);text-decoration:none}
+  a:hover{text-decoration:underline;text-underline-offset:3px}
+  ::selection{background:rgba(201,162,75,.32);color:#fff}
+  .wrap{max-width:900px;margin:0 auto;padding:0 20px}
+  :focus-visible{outline:2px solid var(--gold-bright);outline-offset:3px;border-radius:8px}
+
+  /* icons */
+  .ic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;width:20px;height:20px;display:block}
+
+  /* header */
+  header{padding:54px 0 22px;text-align:center}
+  .eyebrow{font-family:"Cinzel",serif;font-size:.66rem;letter-spacing:.42em;color:var(--gold);text-transform:uppercase;margin:0 0 16px}
+  h1{font-family:"Cinzel",serif;font-weight:800;font-size:clamp(2.1rem,5.6vw,3.4rem);line-height:1;margin:0;letter-spacing:.02em;text-shadow:0 2px 0 rgba(0,0,0,.4)}
+  h1 em{display:block;font-style:normal;font-size:.3em;letter-spacing:.34em;color:var(--gold-bright);font-weight:600;margin-top:16px}
+  .sub{color:var(--parch-dim);max-width:56ch;margin:20px auto 0;font-size:1.05rem}
+
+  /* search */
+  .searchbar{max-width:520px;margin:26px auto 0;position:relative}
+  .searchbar .sic{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--muted)}
+  .searchbar input{width:100%;padding:13px 16px 13px 46px;border-radius:999px;font-family:"Spectral",serif;font-size:1rem;
+    color:var(--parch);background:linear-gradient(180deg,var(--panel-2),var(--panel));border:1px solid var(--line-soft)}
+  .searchbar input::placeholder{color:var(--muted)}
+  .searchbar input:focus{border-color:var(--gold);outline:none}
+  .results{position:absolute;left:0;right:0;top:calc(100% + 8px);z-index:40;background:linear-gradient(180deg,#241d12,#1a140c);
+    border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden;display:none}
+  .results.show{display:block}
+  .results button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;cursor:pointer;
+    padding:11px 16px;background:none;border:none;border-bottom:1px solid var(--line-soft);color:var(--parch)}
+  .results button:last-child{border-bottom:none}
+  .results button:hover,.results button.cur{background:rgba(201,162,75,.1)}
+  .results .rf{font-family:"Cinzel",serif;font-size:.58rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2);
+    background:radial-gradient(circle at 34% 24%,var(--gold-bright),var(--gold));border-radius:999px;padding:3px 9px;flex:none}
+  .results .rt{font-size:.92rem}
+  .results .empty{padding:14px 16px;color:var(--muted);font-style:italic;font-size:.9rem}
+
+  /* flow picker */
+  .picker{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin:24px 0 6px;position:sticky;top:0;z-index:20;
+    padding:14px 0;background:linear-gradient(180deg,rgba(14,10,7,.96) 66%,transparent)}
+  .pick{cursor:pointer;font-family:"Cinzel",serif;font-weight:600;font-size:.8rem;letter-spacing:.05em;
+    display:flex;align-items:center;gap:9px;padding:11px 18px;border-radius:999px;
+    color:var(--parch-dim);background:linear-gradient(180deg,var(--panel-2),var(--panel));border:1px solid var(--line-soft);transition:all .2s}
+  .pick .ic{width:17px;height:17px}
+  .pick:hover{color:var(--parch);border-color:var(--line);transform:translateY(-1px)}
+  .pick[aria-pressed="true"]{color:var(--ink-2);border-color:var(--gold);
+    background:radial-gradient(circle at 34% 24%,var(--gold-bright),var(--gold) 66%,#9a772e);box-shadow:0 6px 18px -6px rgba(201,162,75,.5)}
+
+  .howto{text-align:center;color:var(--muted);font-size:.85rem;font-style:italic;margin:6px 0 28px}
+  .howto b{color:var(--gold);font-style:normal}
+
+  /* stage */
+  .stage{padding:6px 0 20px;animation:fade .4s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .flow{max-width:600px;margin:0 auto;display:flex;flex-direction:column}
+
+  /* connector */
+  .link{height:28px;position:relative}
+  .link::before{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;transform:translateX(-1px);background:linear-gradient(var(--gold),var(--line))}
+  .link::after{content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;border-radius:1px;background:var(--gold);transform:translate(-50%,-50%) rotate(45deg);box-shadow:0 0 8px rgba(201,162,75,.6)}
+
+  /* node */
+  .node{background:linear-gradient(180deg,var(--panel-2),var(--panel));border:1px solid var(--line);border-radius:14px;
+    box-shadow:var(--shadow);overflow:hidden;transition:border-color .2s,box-shadow .2s}
+  .node:hover{border-color:var(--gold)}
+  .node-head{display:flex;align-items:center;gap:14px;padding:15px 18px;width:100%;text-align:left;background:none;border:none;color:inherit;font:inherit}
+  button.node-head{cursor:pointer}
+  .badge{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:var(--ink-2);
+    font-family:"Cinzel",serif;font-weight:800;font-size:.95rem;
+    background:radial-gradient(circle at 35% 28%,var(--gold-bright),var(--gold) 62%,#8f6f2c);box-shadow:0 0 0 4px var(--ink-2),inset 0 -2px 5px rgba(0,0,0,.35)}
+  .badge .ic{width:20px;height:20px}
+  .node-tt{flex:1;min-width:0}
+  .node-title{display:block;font-family:"Cinzel",serif;font-weight:600;font-size:1.02rem;color:var(--parch);letter-spacing:.01em}
+  .node-sub{display:block;font-size:.8rem;color:var(--muted);font-style:italic;margin-top:2px}
+  .caret{flex:none;color:var(--gold);transition:transform .25s}
+  .caret .ic{width:16px;height:16px}
+  button.node-head[aria-expanded="true"] .caret{transform:rotate(90deg)}
+
+  .node--start,.node--end{border-radius:999px;border-color:var(--gold)}
+  .node--start .node-head,.node--end .node-head{justify-content:center;padding:14px 22px}
+  .node--start .node-title,.node--end .node-title{color:var(--gold-bright)}
+  .node--start .node-tt,.node--end .node-tt{flex:initial;text-align:center}
+  .node--start .badge,.node--end .badge{width:30px;height:30px}
+  .node--end.loop .badge{background:radial-gradient(circle at 35% 28%,var(--arcane-lite),var(--arcane) 65%,#3a3156)}
+
+  .node--decision{border-color:var(--arcane-soft);background:linear-gradient(180deg,#241f2e,#1b1723)}
+  .node--decision:hover{border-color:var(--arcane)}
+  .node--decision .badge{background:radial-gradient(circle at 35% 28%,var(--arcane-lite),var(--arcane) 62%,#3a3156);color:#160f22}
+  .node--decision .node-title{color:#d8ccf2}
+
+  .node--link{border-color:var(--gold);background:linear-gradient(180deg,#2b2114,#211913)}
+  .node--link .node-head{cursor:pointer}
+  .node--link .node-title{color:var(--gold-bright)}
+  .node--link .badge{background:radial-gradient(circle at 35% 28%,var(--gold-bright),var(--gold) 62%,#8f6f2c)}
+  .node--link .caret .ic{width:18px;height:18px}
+
+  .node.flash{animation:flash 1.6s ease}
+  @keyframes flash{0%,100%{box-shadow:var(--shadow)}20%,60%{box-shadow:0 0 0 3px var(--gold-bright),0 0 30px rgba(232,200,119,.6)}}
+
+  /* body */
+  .body{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s ease}
+  .node.open .body{grid-template-rows:1fr}
+  .body-inner{overflow:hidden;min-height:0}
+  .body-in{padding:0 18px}
+  .node.open .body-in{padding:2px 18px 18px}
+
+  ol.steps{list-style:none;counter-reset:s;margin:8px 0 0;padding:0}
+  ol.steps>li{counter-increment:s;position:relative;padding:8px 0 8px 40px;border-bottom:1px dashed var(--line-soft);font-size:.94rem;color:var(--parch-dim)}
+  ol.steps>li:last-child{border-bottom:none}
+  ol.steps>li::before{content:counter(s);position:absolute;left:0;top:8px;width:26px;height:26px;border-radius:50%;
+    display:grid;place-items:center;font-family:"Cinzel",serif;font-weight:700;font-size:.74rem;color:var(--gold-bright);background:var(--ink-2);border:1px solid var(--line)}
+  ol.steps>li b,ul.bul>li b{color:var(--parch)}
+  ul.bul{list-style:none;margin:8px 0 0;padding:0}
+  ul.bul>li{position:relative;padding:5px 0 5px 20px;font-size:.94rem;color:var(--parch-dim)}
+  ul.bul>li::before{content:"◆";position:absolute;left:0;top:6px;color:var(--gold);font-size:.62rem}
+  .tip{border-left:3px solid var(--gold);background:rgba(201,162,75,.08);padding:9px 13px;border-radius:0 8px 8px 0;margin:12px 0 2px;font-size:.88rem;color:var(--parch-dim)}
+  .tip b{color:var(--gold-bright)}
+  .tip.warn{border-left-color:var(--blood);background:rgba(184,64,47,.09)}
+  .tip.warn b{color:#eb9284}
+  .kw{color:var(--gold-bright);font-weight:600;font-style:italic}
+  .ex{font-size:.93rem;color:var(--parch-dim)}
+  .ex .r{color:var(--gold-bright);font-weight:600}
+
+  .gotolink{display:inline-flex;align-items:center;gap:7px;cursor:pointer;margin-top:12px;
+    font-family:"Cinzel",serif;font-weight:600;font-size:.76rem;letter-spacing:.04em;color:var(--ink-2);
+    background:radial-gradient(circle at 34% 24%,var(--gold-bright),var(--gold));border:none;border-radius:999px;padding:8px 15px}
+  .gotolink:hover{filter:brightness(1.08)}
+  .gotolink .ic{width:15px;height:15px}
+
+  /* branches */
+  .branches{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+  .branchbtn{cursor:pointer;font-family:"Spectral",serif;font-weight:600;font-size:.88rem;padding:9px 18px;border-radius:999px;
+    color:#d8ccf2;background:rgba(127,111,176,.12);border:1px solid var(--arcane-soft);transition:all .18s}
+  .branchbtn:hover{border-color:var(--arcane);background:rgba(127,111,176,.22);transform:translateY(-1px)}
+  .branchbtn[aria-pressed="true"]{color:var(--ink-2);border-color:var(--arcane-lite);background:radial-gradient(circle at 34% 24%,#e4dbff,#a78fd0)}
+  .branchwrap{display:flex;flex-direction:column}
+  .branch{display:grid;grid-template-rows:0fr;transition:grid-template-rows .32s ease}
+  .branch.open{grid-template-rows:1fr}
+  .branch-inner{overflow:hidden;min-height:0}
+  .branch-in{margin-top:14px;padding-left:18px;border-left:2px dashed var(--arcane-soft);position:relative}
+  .branch-in::before{content:"";position:absolute;left:0;top:-14px;width:18px;height:20px;border-left:2px dashed var(--arcane-soft);border-bottom:2px dashed var(--arcane-soft);border-radius:0 0 0 10px}
+  .branch-chip{display:inline-block;font-family:"Cinzel",serif;font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;color:#d8ccf2;background:rgba(127,111,176,.16);border:1px solid var(--arcane-soft);border-radius:999px;padding:3px 12px;margin-bottom:6px}
+
+  footer{max-width:720px;margin:0 auto;padding:44px 20px 64px;color:var(--muted);font-size:.84rem;text-align:center}
+  footer .rule{height:1px;background:linear-gradient(90deg,transparent,var(--line),transparent);margin-bottom:22px}
+  footer b{color:var(--parch);font-family:"Cinzel",serif;font-weight:600}
+</style>
+</head>
+<body>
+
+<!-- SVG sprite -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="ic-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="ic-hourglass" viewBox="0 0 24 24"><path d="M6 3h12v3l-6 6 6 6v3H6v-3l6-6-6-6z"/></symbol>
+  <symbol id="ic-sword" viewBox="0 0 24 24"><path d="M14 4l6-1-1 6-8 8-3-3z"/><path d="M4 21l4-4M7 14l3 3"/></symbol>
+  <symbol id="ic-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.1"/><circle cx="15" cy="15" r="1.1"/><circle cx="12" cy="12" r="1.1"/></symbol>
+  <symbol id="ic-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></symbol>
+  <symbol id="ic-question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.2 1.4c0 1.9-2.6 2.2-2.6 3.8"/><circle cx="12" cy="17" r=".6"/></symbol>
+  <symbol id="ic-gem" viewBox="0 0 24 24"><path d="M6 3h12l3 5-9 13L3 8z"/><path d="M3 8h18M9 3l-2 5 5 13 5-13-2-5"/></symbol>
+  <symbol id="ic-steps" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 17c6-1 3-9 8-9"/></symbol>
+  <symbol id="ic-star" viewBox="0 0 24 24"><path d="M12 3l1.8 6.2L20 11l-6.2 1.8L12 19l-1.8-6.2L4 11l6.2-1.8z"/></symbol>
+  <symbol id="ic-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></symbol>
+  <symbol id="ic-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/></symbol>
+  <symbol id="ic-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.5-9-8.5C1.5 8 3.6 4.6 7 4.6c2 0 3 1 5 3 2-2 3-3 5-3 3.4 0 5.5 3.4 4 6.9-2 4-9 8.5-9 8.5z"/></symbol>
+  <symbol id="ic-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/></symbol>
+  <symbol id="ic-sparkle" viewBox="0 0 24 24"><path d="M12 3v6M12 15v6M3 12h6M15 12h6"/><path d="M7 7l3 3M14 14l3 3M17 7l-3 3M10 14l-3 3"/></symbol>
+  <symbol id="ic-flag" viewBox="0 0 24 24"><path d="M6 21V4M6 4h11l-2 3 2 3H6"/></symbol>
+  <symbol id="ic-check" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></symbol>
+  <symbol id="ic-loop" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2"/><path d="M18 4v5h-5M6 20v-5h5"/></symbol>
+  <symbol id="ic-skull" viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 1 14 0v3a2 2 0 0 1-2 2v2H7v-2a2 2 0 0 1-2-2z"/><circle cx="9" cy="11" r="1.3"/><circle cx="15" cy="11" r="1.3"/></symbol>
+  <symbol id="ic-scroll" viewBox="0 0 24 24"><path d="M6 4h10a2 2 0 0 1 2 2v13a1 1 0 0 0 1 1H8a2 2 0 0 1-2-2z"/><path d="M9 8h6M9 12h6"/></symbol>
+  <symbol id="ic-arrow" viewBox="0 0 24 24"><path d="M4 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="ic-chevron" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="ic-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+</svg>
+
+<header>
+  <p class="eyebrow">Mapa de juego interactivo</p>
+  <h1>Sword &amp; Sorcery<em>Ancient Chronicles</em></h1>
+  <p class="sub">Seguí el juego como un diagrama de flujo. Elegí un camino, abrí los nodos que quieras y decidí en los rombos.</p>
+  <div class="searchbar">
+    <span class="sic"><svg class="ic"><use href="#ic-search"/></svg></span>
+    <input id="q" type="text" placeholder="Buscar una regla… (Evade, Lethal, Poison, K.O.…)" autocomplete="off" aria-label="Buscar una regla">
+    <div class="results" id="results" role="listbox" aria-label="Resultados"></div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="picker" id="picker" role="group" aria-label="Elegí un flujo"></div>
+  <p class="howto">Tocá un nodo para <b>abrir / cerrar</b> su detalle · elegí el camino en los <b>rombos</b> · usá el buscador para saltar directo</p>
+  <div class="stage" id="stage"></div>
+</div>
+
+<footer>
+  <div class="rule"></div>
+  <p><b>Fuentes oficiales:</b> Rulebook Ancient Chronicles v1.5, Reference Sheet y FAQ (Ares Games / Gremlin Project). Los ejemplos de combate están adaptados de los que trae el propio rulebook. Cuando una carta o la FAQ diga algo distinto, ellas mandan.</p>
+  <p><a href="https://www.sword-and-sorcery.com/faq/">FAQ</a> · <a href="https://www.sword-and-sorcery.com/errata/">Errata</a> · <a href="https://www.sword-and-sorcery.com/manuals/">Manuales</a></p>
+</footer>
+
+<script>
+/* ============ Flow data (verificado contra el rulebook oficial) ============ */
+const FLOWS = {
+
+  ronda: [
+    {type:"start", icon:"hourglass", title:"Empieza la ronda"},
+    {type:"process", badge:"I", title:"Time Phase", sub:"mantenimiento", detail:`
+      <ol class="steps">
+        <li><b>Effects Cleanup:</b> primero el <b>daño</b> pendiente (Fire, Poison…), luego el resto de efectos; regenerá tokens (Magic Shields al máximo) y poné los bookmarks boca arriba.</li>
+        <li><b>Powers Refresh:</b> poder usado con ícono de <i>refresh</i> arriba → dalo vuelta boca arriba.</li>
+        <li><b>Powers Cooldown:</b> el resto de poderes usados → rotalos 90° horario (4→3→2→1).</li>
+        <li><b>Soul Enhancement / Resurrection:</b> gastá Soul Points para subir Soulrank y/o resucitar en un Shrine abierto.</li>
+      </ol>
+      <div class="tip"><b>Soulrank:</b> subir a un rango cuesta <i>rango × rango</i> (I→II = 4, II→III = 9…), de a uno. Candado: no podés subir si otro héroe tiene un rango más bajo — suben parejo.</div>`},
+    {type:"process", badge:"II", title:"Battle Phase", sub:"por cada héroe", detail:`
+      <p class="ex" style="margin:8px 0 0">Cada jugador hace <span class="kw">su Hero Turn y después UN Enemy Turn</span>, en ese orden.</p>
+      <button class="gotolink" data-goto="turno"><svg class="ic"><use href="#ic-arrow"/></svg> Ver el Turno del héroe</button>`},
+    {type:"decision", icon:"question", title:"Enemy Turn: ¿hay enemigos en juego?", branches:[
+      {label:"Sí, hay enemigos", nodes:[
+        {type:"process", icon:"scroll", title:"Robá 1 Encounter card", detail:`<p class="ex" style="margin:8px 0 0">Activá los enemigos <b>y</b> minions que indique la carta, según su Enemy Scroll. Después descartala.</p>`},
+        {type:"process", icon:"question", title:"IA del enemigo · 3 pasos", detail:`
+          <ol class="steps">
+            <li><b>Behavior:</b> la primera regla de rango con héroes en L.O.S. Si ninguna aplica → regla <b>+</b> (ignora L.O.S., pero necesita camino legal).</li>
+            <li><b>Víctima:</b> la <i>Preferred Victim</i>; si no → más herido → menos HP → más cercano. Empate: decide quien controla al enemigo.</li>
+            <li><b>Ejecutá</b> todas las frases del Behavior sobre esa víctima.</li>
+          </ol>`}
+      ]},
+      {label:"No hay enemigos", nodes:[
+        {type:"process", icon:"sword", title:"Solo se activan los Minions", detail:`<p class="ex" style="margin:8px 0 0">Los <b>Minions</b> actúan <i>siempre</i>, haya o no Encounter card o enemigos.</p>`}
+      ]}
+    ]},
+    {type:"decision", badge:"III", title:"Event Phase: ¿la carta de arriba ya está revelada?", branches:[
+      {label:"No, boca abajo", nodes:[
+        {type:"process", icon:"scroll", title:"Robá, resolvé y dejala revelada", detail:`<p class="ex" style="margin:8px 0 0">Resolvé sus efectos en orden y dejá la carta <b>revelada</b> encima del mazo.</p>`}
+      ]},
+      {label:"Sí, ya revelada", nodes:[
+        {type:"process", icon:"check", title:"Descartala", detail:`<p class="ex" style="margin:8px 0 0">Esta ronda no hay evento. Por esto normalmente <b>se revela un evento cada dos rondas</b>.</p>`}
+      ]}
+    ]},
+    {type:"process", icon:"sparkle", title:"Notas del evento", detail:`
+      <ul class="bul">
+        <li><b>Spawn:</b> la cantidad de enemigos sale de una fórmula <b>impresa en la carta</b> — seguila de ahí.</li>
+        <li><b>Night &amp; Day:</b> se dejan al lado del mazo (se revela otro evento la ronda siguiente); duran hasta el evento opuesto.</li>
+        <li><b>Story Events:</b> puntos clave; se leen en el Book of Secrets.</li>
+      </ul>`},
+    {type:"decision", icon:"flag", title:"¿Se cumplió Victoria o Fracaso de la quest?", branches:[
+      {label:"Sí", nodes:[
+        {type:"end", icon:"check", title:"Fin de la quest", detail:`<div class="tip warn" style="margin-top:10px"><b>Se pierde</b> si se descarta la última carta de Event, o si todos los héroes quedan en Ghost Soul.</div>`}
+      ]},
+      {label:"Todavía no", nodes:[
+        {type:"end", cls:"loop", icon:"loop", title:"Nueva ronda → volvé a Time Phase"}
+      ]}
+    ]}
+  ],
+
+  turno: [
+    {type:"start", icon:"sword", title:"Tu turno (Hero Turn)"},
+    {type:"process", icon:"gem", title:"Tu presupuesto de actividades", sub:"lo marca tu Soul Gem", detail:`
+      <ul class="bul">
+        <li><b>1 Movement</b> — moverte (solo 1 por ronda salvo efecto especial).</li>
+        <li><b>X Combat</b> — atacar / usar ítems o poderes que piden Combat.</li>
+        <li><b>X Action</b> — tareas especiales.</li>
+        <li><b>∞ Free Actions</b> — operaciones rápidas.</li>
+      </ul>
+      <div class="tip"><b>Orden:</b> cualquier orden, e intercalás Actions/Free dentro de un Movement o Combat. Lo que <b>no</b> podés es cortar un Movement para hacer Combat y luego retomarlo.</div>
+      <div class="tip"><b>Truco:</b> un ataque hecho con una <i>Action</i> (no Combat) sí se puede meter en medio de un movimiento.</div>`},
+    {type:"decision", icon:"question", title:"¿Qué querés hacer?", branches:[
+      {label:"Moverme", nodes:[
+        {type:"process", icon:"steps", title:"Movement", detail:`
+          <ul class="bul">
+            <li>1 punto por área. <b>Difficult</b> cuesta 2 al entrar; <b>Deadly</b> = 1 HP; <b>Barrier</b> frena en un sentido; <b>Wall/Door</b> bloquean.</li>
+            <li>Entrar a un área con enemigos te deja <span class="kw">Engaged</span>: solo atacás enemigos de esa área.</li>
+          </ul>`},
+        {type:"decision", icon:"question", title:"¿Salís de un área con enemigos?", branches:[
+          {label:"Sí", nodes:[
+            {type:"decision", icon:"question", title:"¿Los héroes dominan el área?", branches:[
+              {label:"Sí, dominamos", nodes:[{type:"end", icon:"check", title:"Evade sin reaction attacks", detail:`<p class="ex" style="margin:8px 0 0">Igual hacés el Evade (Free Action), pero ningún enemigo te pega al salir.</p>`}]},
+              {label:"No", nodes:[{type:"end", icon:"skull", title:"Evade: te pegan al salir", detail:`<p class="ex" style="margin:8px 0 0">Recibís un <b>reaction attack</b> de cada enemigo del área antes de moverte.</p>`}]}
+            ]}
+          ]},
+          {label:"No", nodes:[{type:"end", icon:"check", title:"Te movés normal"}]}
+        ]}
+      ]},
+      {label:"Atacar", nodes:[
+        {type:"link", goto:"combate", icon:"dice", title:"Ir al Combate", sub:"si entrás al área quedás Engaged"}
+      ]},
+      {label:"Una Action", nodes:[
+        {type:"process", icon:"star", title:"Actions disponibles", detail:`
+          <ul class="bul">
+            <li><b>Focus</b> (1×ronda, antes del HIT): +1 al ataque.</li>
+            <li><b>Dash</b> (1×ronda): +1 movimiento o levantarte de un K.O.</li>
+            <li><b>Bash Chest / Locked Door*</b> (robás Trap).</li>
+            <li><b>Exchange an Item*</b> con un héroe de tu área.</li>
+            <li><b>Reorganize Equipped Items*.</b></li>
+            <li><b>Pray*</b> (1×quest, en Shrine abierto): 3 dados rojos por la bendición.</li>
+            <li><b>Search*</b> sobre un Search Area token.</li>
+          </ul>
+          <div class="tip">* Requieren <b>no</b> estar engaged.</div>`}
+      ]},
+      {label:"Free Action", nodes:[
+        {type:"process", icon:"bolt", title:"Free Actions (ilimitadas)", detail:`
+          <ul class="bul">
+            <li>Abrir puerta normal (robás Trap).</li>
+            <li>Pick up / Drop ítems y Crowns.</li>
+            <li><b>Evade</b> para salir de un área con enemigos.</li>
+          </ul>`}
+      ]}
+    ]},
+    {type:"end", icon:"arrow", title:"Terminás → jugás UN Enemy Turn"}
+  ],
+
+  combate: [
+    {type:"start", icon:"dice", title:"Se declara un ataque", sub:"quedás Engaged en el área"},
+    {type:"process", icon:"target", title:"HIT Stage · el que ataca", sub:"3 pasos", detail:`
+      <ol class="steps">
+        <li><b>Objetivo y dados:</b> según L.O.S. y alcance; aplicá los valores del arma. <b>+1 si Focused, +1 por Domination</b>.</li>
+        <li><b>Aplicar efectos:</b> gastá resultados (<i>resultado : efecto</i>), incluidos rerolls (máx 1 por dado).</li>
+        <li><b>Sumar Hits:</b> total visible + Focus/Domination. Cerrado, no se modifica más.</li>
+      </ol>`},
+    {type:"decision", icon:"question", title:"¿El ataque incluye Hits Lethal?", branches:[
+      {label:"Sí, hay Lethal", nodes:[
+        {type:"process", icon:"sword", title:"Resolvé los Lethal primero", detail:`<p class="ex" style="margin:8px 0 0">Cada Lethal <b>salta</b> los pasos de Armor y DEF dice (los ignora). Solo lo frenan resistencias, ítems/poderes que quiten Hits, y <b>Magic Shields</b>.</p>`}
+      ]},
+      {label:"No, todo normal", nodes:[
+        {type:"process", icon:"check", title:"Seguís al DEF Stage normal"}
+      ]}
+    ]},
+    {type:"process", icon:"shield", title:"DEF Stage · el que se defiende", sub:"hasta 6 pasos", detail:`
+      <ol class="steps">
+        <li><b>Resistencias / debilidades:</b> modifican los Hits (ej. All: −1, Arcane: +1).</li>
+        <li><b>Magic Shields:</b> descartá 1 por Hit (obligatorio, primero los Lethal).</li>
+        <li><b>Armor Value:</b> resta Hits… salvo K.O. o Hits Lethal.</li>
+        <li><b>DEF Dice:</b> 1 dado azul por Hit restante, hasta tu defensa (los Lethal no tiran).</li>
+        <li><b>Aplicar efectos</b> de defensa.</li>
+        <li><b>Sumar Shields:</b> cada escudo cancela 1 Hit.</li>
+      </ol>`},
+    {type:"process", icon:"heart", title:"Resultado", detail:`<p class="ex" style="margin:8px 0 0">Cada Hit que quedó sin cancelar = <b>1 HP de daño</b>.</p>`},
+    {type:"process", icon:"sparkle", title:"Efectos que se pueden activar", detail:`
+      <ul class="bul">
+        <li><b>AoE X:</b> afecta a todos los de la facción en el área (0) y adyacentes (1+). Se tira una vez; cada uno defiende aparte.</li>
+        <li><b>Bash:</b> empuja 1 área por cada Bash.</li>
+        <li><b>Break:</b> −1 Armor por token; si es 0, 1 HP.</li>
+        <li><b>Drain:</b> cura 1 HP por herida infligida, hasta su valor.</li>
+        <li><b>Critical:</b> se aplica antes del DEF; solo se evita ignorando el ataque.</li>
+      </ul>`},
+    {type:"process", icon:"scroll", title:"Ejemplo resuelto ① · Focus + K.O.", sub:"del rulebook oficial", detail:`
+      <p class="ex" style="margin-top:8px">Xantares (Soulrank I) ataca al <b>Minotauro Rojo</b> con el poder <i>Thunder Strike</i> gastando 1 Action, y gasta una 2ª Action para <b>Focus</b> (antes de tirar). Tira 1 dado rojo + 1 azul.</p>
+      <ul class="bul">
+        <li>Obtiene <span class="r">3 Hits</span> (1 del rojo, 1 del azul, 1 del Focus) más un resultado especial.</li>
+        <li>Gasta ese resultado para activar <b>K.O.</b>: el Minotauro queda K.O. y recibe los 3 Hits. (No hay Domination: el área no estaba dominada antes del ataque.)</li>
+        <li><b>DEF:</b> el Minotauro no tiene resistencias; su Armor se <b>ignora</b> por estar K.O., pero igual tira hasta 2 dados azules. Saca 1 escudo → cancela 1 Hit.</li>
+        <li><b>Daño final: <span class="r">2 HP</span>.</b></li>
+      </ul>`},
+    {type:"process", icon:"scroll", title:"Ejemplo resuelto ② · Lethal", sub:"del rulebook oficial", detail:`
+      <p class="ex" style="margin-top:8px">Robin ataca con su <i>Knife</i> a una <b>Elder Spider Roja</b> que tiene 2 HP. Tira 2 dados rojos + 2 azules.</p>
+      <ul class="bul">
+        <li>Tras activar efectos obtiene <span class="r">3 Hits</span>, y gracias a <b>Lethal II</b>, 2 de ellos son Lethal.</li>
+        <li>Los 2 Lethal <b>ignoran Armor</b> y no permiten tirar dados de defensa. El 3.º Hit lo bloquea el Armor.</li>
+        <li>Los 2 Hits Lethal alcanzan para <b>matar a la araña</b> (tenía 2 HP).</li>
+      </ul>`},
+    {type:"end", icon:"check", title:"Fin del ataque"}
+  ],
+
+  asistente: [
+    {type:"start", icon:"compass", title:"¿Qué necesitás resolver?"},
+    {type:"decision", icon:"question", title:"Elegí tu situación", branches:[
+      {label:"Empezar / seguir la ronda", nodes:[
+        {type:"link", goto:"ronda", icon:"clock", title:"Ir al flujo de la Ronda"}
+      ]},
+      {label:"Jugar mi turno", nodes:[
+        {type:"link", goto:"turno", icon:"sword", title:"Ir al Turno del héroe"}
+      ]},
+      {label:"Resolver un ataque", nodes:[
+        {type:"link", goto:"combate", icon:"dice", title:"Ir al Combate"}
+      ]},
+      {label:"Una duda puntual", nodes:[
+        {type:"decision", icon:"question", title:"¿Cuál es la duda?", branches:[
+          {label:"Salir de un área con enemigos", nodes:[
+            {type:"process", icon:"steps", title:"Evade", detail:`<p class="ex" style="margin:8px 0 0">Salís con un <b>Evade</b> (Free Action). Recibís un reaction attack de cada enemigo… <b>salvo</b> que los héroes <b>dominen</b> el área (ahí no te pegan, pero igual hacés el Evade).</p>`}
+          ]},
+          {label:"Qué hace Lethal", nodes:[
+            {type:"process", icon:"sword", title:"Lethal", detail:`<p class="ex" style="margin:8px 0 0">Los Hits Lethal se resuelven primero y <b>saltan Armor y DEF dice</b>. Solo los frenan resistencias, efectos que quiten Hits, y Magic Shields.</p><button class="gotolink" data-goto="combate"><svg class="ic"><use href="#ic-arrow"/></svg> Ver el Combate completo</button>`}
+          ]},
+          {label:"Un héroe llegó a 0 HP", nodes:[
+            {type:"process", icon:"skull", title:"Muerte → Ghost Soul", detail:`
+              <ul class="bul">
+                <li>Baja <b>1 Soulrank</b> (mín. I) y da vuelta la carta a Ghost Soul. Descarta condiciones y los poderes del rango perdido.</li>
+                <li>Suelta el inventario en su área, pero <b>conserva lo equipado</b>.</li>
+                <li>Solo usa 3 actividades (Soul Shout, Recall, Move) y salta su Enemy Turn.</li>
+                <li><b>Resucita</b> en la Time Phase, en un Shrine abierto, gastando Soul Points = a su Soulrank actual.</li>
+              </ul>`}
+          ]},
+          {label:"Quién controla / domina", nodes:[
+            {type:"process", icon:"gem", title:"Control y Dominación", detail:`
+              <ul class="bul">
+                <li><b>Controlar:</b> tener <b>más figuras</b> que la otra facción en el área.</li>
+                <li><b>Dominar:</b> tener <b>al menos el doble</b> → da <span class="kw">+1 Hit (Domination)</span> y también controla.</li>
+                <li>Se chequea al inicio del HIT Stage. Las figuras <b>K.O. cuentan como 0</b>.</li>
+              </ul>`}
+          ]}
+        ]}
+      ]}
+    ]}
+  ]
+};
+
+const FLOW_META = [
+  {key:"ronda", icon:"clock", label:"La Ronda"},
+  {key:"turno", icon:"sword", label:"Turno del héroe"},
+  {key:"combate", icon:"dice", label:"Combate"},
+  {key:"asistente", icon:"compass", label:"¿Qué hago ahora?"}
+];
+
+/* ============ Helpers ============ */
+const stage = document.getElementById("stage");
+function elc(tag,cls,html){const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e;}
+function icon(id,cls){return '<svg class="ic'+(cls?' '+cls:'')+'"><use href="#ic-'+id+'"/></svg>';}
+function badgeHTML(node){return '<span class="badge">'+(node.icon?icon(node.icon):(node.badge||"•"))+'</span>';}
+function norm(s){return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");}
+
+/* ============ Renderer (ids deterministas) ============ */
+function makeNode(node,id){
+  const has=!!node.detail, isLink=node.type==="link";
+  const card=elc("div","node node--"+node.type+(node.cls?" "+node.cls:""));
+  card.dataset.nid=id;
+  const interactive = has || isLink;
+  const head=document.createElement(interactive?"button":"div");
+  head.className="node-head"; if(interactive)head.type="button";
+  head.innerHTML = badgeHTML(node)
+    + '<span class="node-tt"><span class="node-title">'+node.title+'</span>'
+    + (node.sub?'<span class="node-sub">'+node.sub+'</span>':'') + '</span>'
+    + (has?'<span class="caret">'+icon("chevron")+'</span>':'')
+    + (isLink?'<span class="caret">'+icon("arrow")+'</span>':'');
+  card.appendChild(head);
+  if(has){
+    head.setAttribute("aria-expanded","false");
+    const body=elc("div","body"), inner=elc("div","body-inner"), content=elc("div","body-in");
+    content.innerHTML=node.detail; inner.appendChild(content); body.appendChild(inner); card.appendChild(body);
+    head.addEventListener("click",()=>{const o=card.classList.toggle("open");head.setAttribute("aria-expanded",o?"true":"false");});
+  }
+  if(isLink){ head.dataset.goto=node.goto; }
+  return card;
+}
+function makeDecision(node,id){
+  const frag=document.createDocumentFragment();
+  frag.appendChild(makeNode({type:"decision",icon:node.icon,badge:node.badge,title:node.title},id));
+  const branches=elc("div","branches"), wrap=elc("div","branchwrap");
+  node.branches.forEach((b,bi)=>{
+    const bid=id+"/b"+bi+"/";
+    const btn=elc("button","branchbtn",b.label); btn.setAttribute("aria-pressed","false"); btn.dataset.bbtn=bid; btn.type="button";
+    const bcard=elc("div","branch"); bcard.dataset.bid=bid;
+    const inner=elc("div","branch-inner"), content=elc("div","branch-in");
+    content.appendChild(elc("span","branch-chip",b.label));
+    content.appendChild(renderFlow(b.nodes,bid));
+    inner.appendChild(content); bcard.appendChild(inner);
+    btn.addEventListener("click",()=>{
+      const open=bcard.classList.contains("open");
+      wrap.querySelectorAll(".branch").forEach(x=>x.classList.remove("open"));
+      branches.querySelectorAll(".branchbtn").forEach(x=>x.setAttribute("aria-pressed","false"));
+      if(!open){bcard.classList.add("open");btn.setAttribute("aria-pressed","true");}
+    });
+    branches.appendChild(btn); wrap.appendChild(bcard);
+  });
+  frag.appendChild(branches); frag.appendChild(wrap);
+  return frag;
+}
+function renderFlow(nodes,prefix){
+  const frag=document.createDocumentFragment();
+  nodes.forEach((n,i)=>{
+    const id=prefix+i;
+    if(i>0)frag.appendChild(elc("div","link"));
+    frag.appendChild(n.type==="decision"?makeDecision(n,id):makeNode(n,id));
+  });
+  return frag;
+}
+function draw(flowKey){
+  stage.innerHTML="";
+  const flow=elc("div","flow"); flow.appendChild(renderFlow(FLOWS[flowKey],flowKey+":"));
+  stage.appendChild(flow);
+  stage.style.animation="none"; void stage.offsetWidth; stage.style.animation="";
+}
+function setFlow(key){
+  picker.querySelectorAll(".pick").forEach(x=>x.setAttribute("aria-pressed", x.dataset.flow===key?"true":"false"));
+  draw(key);
+}
+
+/* ============ Picker ============ */
+const picker=document.getElementById("picker");
+FLOW_META.forEach((m,i)=>{
+  const b=elc("button","pick",icon(m.icon)+" "+m.label);
+  b.dataset.flow=m.key; b.type="button"; b.setAttribute("aria-pressed", i===0?"true":"false");
+  picker.appendChild(b);
+});
+picker.addEventListener("click",e=>{const b=e.target.closest(".pick");if(b)setFlow(b.dataset.flow);});
+
+/* ============ Cross-flow links (delegation) ============ */
+stage.addEventListener("click",e=>{
+  const g=e.target.closest("[data-goto]"); if(g){e.preventDefault();setFlow(g.getAttribute("data-goto"));window.scrollTo({top:0,behavior:"smooth"});}
+});
+
+/* ============ Search index + jump ============ */
+const INDEX=[];
+(function build(){
+  function walk(nodes,prefix,flow,ancestors){
+    nodes.forEach((n,i)=>{
+      const id=prefix+i;
+      const text=(n.title+" "+(n.sub||"")+" "+(n.detail||"")).replace(/<[^>]+>/g," ");
+      INDEX.push({id,flow,title:n.title,text:norm(text),ancestors:[...ancestors]});
+      if(n.type==="decision"&&n.branches) n.branches.forEach((b,bi)=>{const bid=id+"/b"+bi+"/";walk(b.nodes,bid,flow,[...ancestors,bid]);});
+    });
+  }
+  Object.keys(FLOWS).forEach(f=>walk(FLOWS[f],f+":",f,[]));
+})();
+const FLOWLABEL=Object.fromEntries(FLOW_META.map(m=>[m.key,m.label]));
+
+function jump(id){
+  const rec=INDEX.find(x=>x.id===id); if(!rec)return;
+  setFlow(rec.flow);
+  rec.ancestors.forEach(bid=>{
+    const bEl=stage.querySelector('[data-bid="'+bid+'"]');
+    const btn=stage.querySelector('[data-bbtn="'+bid+'"]');
+    if(bEl)bEl.classList.add("open"); if(btn)btn.setAttribute("aria-pressed","true");
+  });
+  const nEl=stage.querySelector('[data-nid="'+id+'"]');
+  if(nEl){
+    const head=nEl.querySelector(".node-head");
+    if(nEl.querySelector(".body")){nEl.classList.add("open"); if(head)head.setAttribute("aria-expanded","true");}
+    nEl.classList.add("flash"); setTimeout(()=>nEl.classList.remove("flash"),1600);
+    setTimeout(()=>nEl.scrollIntoView({behavior:"smooth",block:"center"}),60);
+  }
+}
+
+/* ============ Search UI ============ */
+const q=document.getElementById("q"), results=document.getElementById("results");
+let cur=-1, matches=[];
+function renderResults(){
+  if(!matches.length){results.innerHTML='<div class="empty">Sin resultados</div>';results.classList.add("show");return;}
+  results.innerHTML=matches.map((m,i)=>'<button role="option" data-jump="'+m.id+'" class="'+(i===cur?"cur":"")+'"><span class="rf">'+FLOWLABEL[m.flow]+'</span><span class="rt">'+m.title+'</span></button>').join("");
+  results.classList.add("show");
+}
+q.addEventListener("input",()=>{
+  const v=norm(q.value.trim()); cur=-1;
+  if(v.length<2){results.classList.remove("show");matches=[];return;}
+  const seen=new Set();
+  matches=INDEX.filter(x=>x.text.includes(v)).filter(x=>{if(seen.has(x.flow+x.title))return false;seen.add(x.flow+x.title);return true;}).slice(0,8);
+  renderResults();
+});
+q.addEventListener("keydown",e=>{
+  if(!results.classList.contains("show"))return;
+  if(e.key==="ArrowDown"){e.preventDefault();cur=Math.min(cur+1,matches.length-1);renderResults();}
+  else if(e.key==="ArrowUp"){e.preventDefault();cur=Math.max(cur-1,0);renderResults();}
+  else if(e.key==="Enter"){e.preventDefault();const m=matches[cur>=0?cur:0];if(m){jump(m.id);results.classList.remove("show");q.blur();}}
+  else if(e.key==="Escape"){results.classList.remove("show");}
+});
+results.addEventListener("click",e=>{const b=e.target.closest("[data-jump]");if(b){jump(b.getAttribute("data-jump"));results.classList.remove("show");}});
+document.addEventListener("click",e=>{if(!e.target.closest(".searchbar"))results.classList.remove("show");});
+
+/* ============ init ============ */
+draw("ronda");
+</script>
+</body>
+</html>
